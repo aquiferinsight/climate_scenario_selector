@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Climate Scenario Selector — NSW DCCEEW guidance</title>
+<style>
+  /* ============ TOKENS ============ */
+  :root{
+    --brand:#00AFAA;        /* Company teal */
+    --brand-deep:#007A77;   /* deepened teal for hovers */
+
+    --ink:#06302F;          /* dark teal-charcoal ink */
+    --ink-soft:#3C5E5C;
+    --paper:#F2F4F3;        /* cool light paper */
+    --paper-2:#E6ECEB;
+    --line:#CBD7D5;
+    --line-strong:#007A77;
+
+    /* emissions colour scale — cool to hot (semantic, not brand) */
+    --ssp126:#2E7D6B;       /* low — green */
+    --ssp245:#C9A227;       /* medium — ochre */
+    --ssp370:#D2622E;       /* high — burnt orange */
+    --ssp585:#A8312B;       /* very high — deep red */
+
+    --accent:#00AFAA;
+    --focus:#00AFAA;
+
+    --shadow: 0 1px 0 var(--line), 0 18px 40px -28px rgba(6,48,47,.55);
+
+    --fs-mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    --fs-serif:"Spectral", Georgia, "Times New Roman", serif;
+    --fs-sans:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  @import url('https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--fs-sans);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* faint grid texture echoing the W/m² forcing scale */
+  body::before{
+    display: none; /* disables the grid lines background */
+  }
+
+  .wrap{position:relative;z-index:1;max-width:920px;margin:0 auto;padding:0 24px 120px}
+
+  /* ============ MASTHEAD ============ */
+  header.mast{padding:56px 0 28px;border-bottom:2px solid var(--ink)}
+  .eyebrow{
+    font-family:var(--fs-mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--ink-soft);display:flex;gap:10px;align-items:center;margin:0 0 18px;
+  }
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--brand)}
+  .eyebrow .ver{color:var(--brand-deep);border:1px solid var(--line);padding:2px 7px;letter-spacing:.1em}
+  h1{
+    font-family:var(--fs-serif);font-weight:600;font-size:clamp(34px,6vw,58px);
+    line-height:1.02;letter-spacing:-.015em;margin:0 0 16px;
+  }
+  h1 em{font-style:italic;color:var(--ink-soft)}
+  .standfirst{max-width:60ch;font-size:17px;color:var(--ink-soft);margin:0}
+
+  /* the forcing ribbon */
+  .ribbon{display:flex;margin:30px 0 0;border:1px solid var(--ink);font-family:var(--fs-mono)}
+  .ribbon div{flex:1;padding:9px 10px;font-size:11.5px;color:#fff;text-align:center;letter-spacing:.04em}
+  .ribbon .r1{background:var(--ssp126)}
+  .ribbon .r2{background:var(--ssp245)}
+  .ribbon .r3{background:var(--ssp370)}
+  .ribbon .r4{background:var(--ssp585)}
+
+  /* ============ PROGRESS RAIL ============ */
+  .rail{position:sticky;top:0;z-index:5;background:var(--paper);
+    border-bottom:1px solid var(--line);padding:14px 0;margin-bottom:8px}
+  .rail-inner{display:flex;gap:6px;flex-wrap:wrap;font-family:var(--fs-mono);font-size:11.5px}
+  .rail button{
+    appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink-soft);
+    padding:7px 12px;cursor:pointer;letter-spacing:.04em;display:flex;gap:8px;align-items:center;
+    transition:.18s;font-family:inherit;font-size:inherit;
+  }
+  .rail button:hover{border-color:var(--ink)}
+  .rail button .n{color:var(--ink);font-weight:600}
+  .rail button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .rail button.active .n{color:var(--focus)}
+  .rail button.done{border-color:var(--ssp126);color:var(--ink)}
+  .rail button.done .n::after{content:" ✓";color:var(--ssp126)}
+  .rail button:disabled{opacity:.45;cursor:not-allowed}
+
+  /* ============ STEP CARDS ============ */
+  .step{display:none;padding:38px 0 0}
+  .step.show{display:block;animation:rise .35s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  .step-head{display:flex;gap:16px;align-items:baseline;margin-bottom:6px}
+  .step-num{font-family:var(--fs-mono);font-size:13px;color:var(--brand-deep);font-weight:600;letter-spacing:.1em}
+  .step h2{font-family:var(--fs-serif);font-weight:600;font-size:30px;letter-spacing:-.01em;margin:0}
+  .step .lede{color:var(--ink-soft);max-width:62ch;margin:10px 0 26px;font-size:15.5px}
+
+  /* Principle callout — mirrors the guidance's tinted principle box */
+  .principle{
+    background:var(--paper-2);border-left:3px solid var(--brand);
+    padding:16px 20px;margin:14px 0 22px;max-width:72ch;
+  }
+  .principle .p-label{
+    display:block;font-family:var(--fs-mono);font-size:11px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--brand-deep);font-weight:600;margin-bottom:8px;
+  }
+  .principle p{margin:0 0 10px;font-size:14.5px;color:var(--ink);line-height:1.55}
+  .principle p:last-child{margin-bottom:0}
+  .principle ul{margin:0;padding-left:18px;font-size:14.5px;color:var(--ink);line-height:1.55}
+  .principle li{margin-bottom:7px}
+  .principle li:last-child{margin-bottom:0}
+
+  /* option grid */
+  .opts{display:grid;gap:12px}
+  .opt{
+    border:1px solid var(--line);background:#fff;padding:18px 20px;cursor:pointer;
+    display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start;transition:.16s;
+    position:relative;
+  }
+  .opt:hover{border-color:var(--ink);transform:translateX(2px)}
+  .opt:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  .opt.sel{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--ink)}
+  .opt .tick{
+    width:22px;height:22px;border:1.5px solid var(--line);border-radius:50%;margin-top:2px;
+    display:grid;place-items:center;flex:none;transition:.16s;
+  }
+  .opt.sel .tick{background:var(--ink);border-color:var(--ink)}
+  .opt.sel .tick::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--focus)}
+  .opt h3{margin:0 0 4px;font-size:16px;font-weight:600;font-family:var(--fs-sans)}
+  .opt p{margin:0;font-size:14px;color:var(--ink-soft)}
+  .opt .tag{
+    font-family:var(--fs-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--ink-soft);margin-top:8px;display:inline-block;border:1px solid var(--line);padding:2px 7px;
+  }
+
+  /* nav buttons */
+  .nav{display:flex;justify-content:space-between;margin-top:32px;gap:12px}
+  .btn{
+    appearance:none;font-family:var(--fs-mono);font-size:13px;letter-spacing:.06em;
+    padding:13px 22px;cursor:pointer;border:1px solid var(--ink);transition:.16s;text-transform:uppercase;
+  }
+  .btn-primary{background:var(--ink);color:#fff}
+  .btn-primary:hover{background:var(--line-strong)}
+  .btn-primary:disabled{opacity:.4;cursor:not-allowed}
+  .btn-ghost{background:transparent;color:var(--ink)}
+  .btn-ghost:hover{background:var(--paper-2)}
+  .btn-ghost:disabled{opacity:.3;cursor:not-allowed}
+
+  /* contextual note that updates as you choose */
+  .note{
+    margin-top:22px;border-left:3px solid var(--brand);background:var(--paper-2);
+    padding:14px 18px;font-size:14px;color:var(--ink);display:none;
+  }
+  .note.show{display:block;animation:rise .25s ease both}
+  .note strong{font-weight:600}
+
+  /* ============ RESULT ============ */
+  .result-hero{border:2px solid var(--ink);background:#fff;padding:0;margin-top:8px;overflow:hidden}
+  .result-band{padding:26px 28px;border-bottom:1px solid var(--line);background:var(--ink);color:#fff}
+  .result-band .k{font-family:var(--fs-mono);font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.7;margin:0 0 8px}
+  .result-band h2{font-family:var(--fs-serif);font-weight:600;font-size:26px;margin:0}
+
+  .scn-list{padding:24px 28px;display:grid;gap:14px}
+  .scn{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+  .chip{
+    font-family:var(--fs-mono);font-weight:600;color:#fff;padding:14px 16px;min-width:108px;text-align:center;
+    font-size:15px;letter-spacing:.02em;line-height:1.15;
+  }
+  .chip small{display:block;font-size:10px;font-weight:500;opacity:.85;letter-spacing:.06em;margin-top:3px}
+  .chip.c126{background:var(--ssp126)}
+  .chip.c245{background:var(--ssp245);color:#3a2e00}
+  .chip.c370{background:var(--ssp370)}
+  .chip.c585{background:var(--ssp585)}
+  .scn .role{font-size:14.5px;color:var(--ink)}
+  .scn .role b{font-weight:600}
+
+  /* higher-emissions pathway choice slot (static "or" presentation) */
+  .scn-choice{align-items:start}
+  .choice-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .orsep{font-family:var(--fs-mono);font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-soft)}
+  .scn .steer{display:block;margin-top:6px;font-size:13px;color:var(--ink-soft)}
+  .approach-note{
+    border:1px dashed var(--line-strong);background:var(--paper-2);
+    padding:14px 16px;font-size:14px;color:var(--ink);line-height:1.5;
+  }
+  .approach-note strong{font-weight:600}
+
+  .rationale{padding:0 28px 26px}
+  .rationale h4{font-family:var(--fs-mono);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);margin:18px 0 10px;border-top:1px solid var(--line);padding-top:18px}
+  .rationale ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+  .rationale li{display:grid;grid-template-columns:auto 1fr;gap:12px;font-size:14.5px;color:var(--ink)}
+  .rationale li .crit{font-family:var(--fs-mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);padding-top:2px;min-width:118px}
+  .rationale .proj-note{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line);font-family:var(--fs-mono);font-size:11.5px;letter-spacing:.03em;color:var(--ink-soft)}
+
+
+  .result-actions{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+
+  /* front-page notice — deliberately prominent */
+  .front-notice{
+    display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start;
+    border:1.5px solid var(--brand);background:#fff;
+    box-shadow:inset 4px 0 0 var(--brand);
+    padding:18px 22px;margin:0 0 28px;
+  }
+  .front-notice .fn-mark{
+    width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;
+    display:grid;place-items:center;font-family:var(--fs-mono);font-weight:600;font-size:16px;margin-top:1px;
+  }
+  .front-notice p{margin:0;font-size:14.5px;color:var(--ink)}
+  .front-notice strong{font-weight:600}
+
+  /* model-uncertainty block inside result */
+  /* links to the source guideline */
+  a.doc-link{
+    color:var(--brand-deep);font-weight:600;text-decoration:none;
+    border-bottom:1.5px solid var(--brand);padding-bottom:1px;transition:.15s;
+    white-space:nowrap;
+  }
+  a.doc-link:hover{color:#fff;background:var(--brand-deep);border-color:var(--brand-deep);padding:1px 5px;margin:0 -2px}
+  a.doc-link:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  a.doc-link .ext{font-family:var(--fs-mono);font-size:.85em;opacity:.7;margin-left:3px}
+  .front-notice a.doc-link{white-space:normal}
+
+  /* intro: two distinct paths */
+  .path{
+    border:1px solid var(--line);background:#fff;padding:22px;
+  }
+  .path-divider{
+    text-align:center;font-family:var(--fs-mono);font-size:11.5px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--ink-soft);margin:14px 0;
+    display:flex;align-items:center;gap:14px;
+  }
+  .path-divider::before,.path-divider::after{content:"";flex:1;height:1px;background:var(--line)}
+  .order-note{
+    font-size:13.5px;color:var(--ink-soft);max-width:66ch;margin:16px 0 0;
+    padding-left:14px;border-left:2px solid var(--line);
+  }
+  .plabel{font-family:var(--fs-mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 12px}
+  .plabel-hi{
+    display:inline-block;background:rgba(0,175,170,.12);color:var(--brand-deep);
+    border-left:3px solid var(--brand);padding:7px 14px 6px;font-weight:700;
+  }
+
+  /* ============ TABLE 5 SUMMARY ============ */
+  .summary-note{margin:0 0 14px;font-size:14px;color:var(--ink-soft);max-width:62ch}
+  .summary-table{
+    width:100%;border-collapse:collapse;background:#fff;
+    border:1px solid var(--line);box-shadow:var(--shadow);
+    font-size:13.5px;line-height:1.5;
+  }
+  .summary-table th{
+    background:var(--ink);color:#fff;text-align:left;
+    font-family:var(--fs-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    font-weight:600;padding:10px 14px;
+  }
+  .summary-table td{
+    vertical-align:top;padding:12px 14px;border-top:1px solid var(--line);
+  }
+  .summary-table tbody tr:nth-child(even){background:var(--paper-2)}
+  .summary-table td:first-child{font-weight:600;white-space:nowrap}
+  .summary-table td p{margin:0 0 8px}
+  .summary-table td p:last-child{margin-bottom:0}
+  @media (max-width:640px){
+    .summary-table thead{display:none}
+    .summary-table, .summary-table tbody, .summary-table tr, .summary-table td{display:block;width:100%}
+    .summary-table td{border-top:0;padding:8px 14px}
+    .summary-table td:first-child{white-space:normal;padding-top:14px}
+    .summary-table tr{border-top:2px solid var(--ink)}
+    .summary-table td::before{
+      content:attr(data-label);display:block;
+      font-family:var(--fs-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+      color:var(--ink-soft);margin-bottom:4px;font-weight:600;
+    }
+    .summary-table td:last-child{padding-bottom:14px}
+  }
+  .preset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+  .preset{
+    text-align:left;border:1px solid var(--line);background:var(--paper);padding:14px 16px;cursor:pointer;transition:.16s;
+  }
+  .preset:hover{border-color:var(--ink);background:#fff;transform:translateY(-2px)}
+  .preset strong{display:block;font-size:14.5px;margin-bottom:3px}
+  .preset span{font-size:12.5px;color:var(--ink-soft)}
+
+  /* site footer */
+  .site-foot{
+    margin-top:56px;padding-top:22px;border-top:1px solid var(--line);
+    font-size:12.5px;line-height:1.6;color:var(--ink-soft);
+  }
+  .site-foot p{margin:0 0 6px}
+  .site-foot .foot-ver{font-family:var(--fs-mono);letter-spacing:.08em;color:var(--ink);text-transform:uppercase;font-size:11.5px;margin-bottom:10px}
+  .site-foot .foot-ver strong{color:var(--brand-deep)}
+  .site-foot a.doc-link{font-size:inherit}
+
+  @media (max-width:560px){
+    .rail{position:static}
+    .step h2{font-size:24px}
+    .scn{grid-template-columns:1fr}
+    .rationale li,.scn{grid-template-columns:1fr}
+    .rationale li .crit,.scn .role{min-width:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="mast">
+    <p class="eyebrow"><span class="dot"></span> Climate scenario selector <span class="ver">v1.0</span> · based on NSW DCCEEW guidance</p>
+    <h1>Climate scenario<br><em>selector</em></h1>
+    <p class="standfirst">An interactive working of the NSW DCCEEW guidance <em>Selecting climate scenarios — key criteria and principles</em> (June 2026) on choosing Shared Socio-economic Pathways (SSPs).</p>
+    <div class="ribbon" aria-hidden="true">
+      <div class="r1">SSP1-2.6 · 2.6 W/m²</div>
+      <div class="r2">SSP2-4.5 · 4.5 W/m²</div>
+      <div class="r3">SSP3-7.0 · 7.0 W/m²</div>
+      <div class="r4">SSP5-8.5 · 8.5 W/m²</div>
+    </div>
+  </header>
+
+  <!-- FRONT NOTICE — precedes all interactive blocks -->
+  <div class="front-notice" style="margin-top:26px">
+    <span class="fn-mark" aria-hidden="true">!</span>
+    <p><strong>This tool is a starting point, not the rulebook.</strong> It reproduces the selection criteria only and returns suggested minimums. It is not a substitute for the full guidance or for professional judgement — always read it alongside any result you rely on: <a class="doc-link" href="https://www.environment.nsw.gov.au/publications/selecting-climate-scenarios" target="_blank" rel="noopener">Selecting climate scenarios — full guidance<span class="ext">↗</span></a></p>
+  </div>
+
+  <!-- PROGRESS RAIL -->
+  <nav class="rail" id="railNav" aria-label="Steps" hidden>
+    <div class="rail-inner" id="rail"></div>
+  </nav>
+
+  <!-- STEP 0 — INTRO / PRESETS -->
+  <section class="step show" data-step="0">
+    <div class="step-head">
+      <h2>How would you like to begin?</h2>
+    </div>
+    <p class="lede">Work through the four criteria yourself, or load a worked example — it shows the scenarios and rationale the guidance states for that application, with the four answers preloaded.</p>
+
+    <div class="path">
+      <button class="btn btn-primary" id="startGuided">Begin the four questions (Beta)→</button>
+      <p class="order-note">The four questions follow the guidance's logical sequence — setting the context, time horizons, risk appetite, model uncertainty. As the guidance notes, you may adapt the order to your context, decision type or stage of analysis: adjust any answer via the step tabs and finish the flow to run your variation through the recommendation engine.</p>
+    </div>
+
+    <div class="path-divider">or</div>
+
+    <div class="path">
+      <p class="plabel plabel-hi">Load a worked example</p>
+      <div class="preset-grid" id="presetGrid"></div>
+    </div>
+
+    <div class="path-divider" aria-hidden="true"></div>
+
+    <div class="path summary-block">
+      <p class="plabel plabel-hi">Summary of criteria and suggested minimum requirements (Table 5)</p>
+      <p class="summary-note">Additional scenarios or sensitivity testing may be required where exposure, uncertainty or consequences are high.</p>
+      <table class="summary-table">
+        <thead>
+          <tr><th>Key criterion</th><th>Purpose</th><th>Suggested minimum requirement</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="Key criterion">Decision context</td>
+            <td data-label="Purpose">Purpose of the decision and type of climate risk (mitigation, physical, transition or hybrid)</td>
+            <td data-label="Suggested minimum requirement">
+              <p><strong>Mitigation</strong>: use SSP1-2.6 as the primary scenario.</p>
+              <p><strong>Physical or hybrid risk</strong>: use at least 2 SSPs, including one higher-emissions pathway (SSP3-7.0 or SSP5-8.5).</p>
+              <p><strong>Transition risk</strong>: use SSP1-2.6 or SSP2-4.5 as the primary scenario, with sensitivity testing.</p>
+            </td>
+          </tr>
+          <tr>
+            <td data-label="Key criterion">Time horizon/ asset lifetime</td>
+            <td data-label="Purpose">How long the decision influences exposure, performance or future adaptation options</td>
+            <td data-label="Suggested minimum requirement">
+              <p><strong>2021–2040</strong>: use one SSP for screening-level analysis or short-lived decisions and assets.</p>
+              <p><strong>2041–2060</strong>: use at least 2 SSPs spanning lower to higher emissions.</p>
+              <p><strong>2081–2100</strong>: use 2 or more SSPs, including one associated with a higher-emissions pathway.</p>
+              <p><strong>Post-2100</strong>: include SSPs associated with high- or very high-emissions pathways and test for long-term lock-in risk where relevant to the decision context (e.g. sea-level rise).</p>
+            </td>
+          </tr>
+          <tr>
+            <td data-label="Key criterion">Risk appetite/ consequence</td>
+            <td data-label="Purpose">Severity and reversibility of impacts if assumptions are wrong</td>
+            <td data-label="Suggested minimum requirement">
+              <p>Where consequences are severe or irreversible, or where a high level of protection is required, SSPs associated with higher-emissions pathways are typically included.</p>
+              <p>The use of a single scenario is typically not acceptable where failure could result in irreversible damage, harm or loss of life.</p>
+            </td>
+          </tr>
+          <tr>
+            <td data-label="Key criterion">Model uncertainty</td>
+            <td data-label="Purpose">Uncertainty arising from differences between climate models</td>
+            <td data-label="Suggested minimum requirement">
+              <p>Use multi-model ensembles by default.</p>
+              <p>Do not rely on the ensemble mean alone.</p>
+              <p>For high-consequence decisions, prioritise physically plausible worst-case outcomes and use model spread to bound (book-end) the range of plausible risk.</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- STEPS 1–4 injected here -->
+  <div id="stepHost"></div>
+
+  <!-- RESULT -->
+  <section class="step" data-step="5">
+    <div class="step-head" id="resultHead">
+      <h2>Suggested minimum scenarios</h2>
+    </div>
+    <p class="lede" id="resultLede">Based on your four answers. This is a suggested starting point, not a complete or limiting set — add scenarios or sensitivity tests where exposure, uncertainty or consequences are high.</p>
+
+    <div class="result-hero">
+      <div class="result-band">
+        <p class="k" id="ctxKicker">Decision profile</p>
+        <h2 id="ctxTitle"></h2>
+      </div>
+      <div class="scn-list" id="scnList"></div>
+      <div class="rationale">
+        <h4>Why these scenarios</h4>
+        <ul id="rationaleList"></ul>
+        <p class="proj-note">Projections: NARCliM2.0 is the endorsed climate projection dataset for NSW Government use (NSW Treasury 2026; Table 13).</p>
+      </div>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn btn-ghost" id="restart">↺ Start over</button>
+      <button class="btn btn-primary" id="copyResult">⧉ Copy summary</button>
+    </div>
+  </section>
+
+  <footer class="site-foot">
+    <p class="foot-ver">Climate scenario selector · <strong>v1.0</strong></p>
+    <p>Contains information adapted from the NSW DCCEEW guidance <a class="doc-link" href="https://www.environment.nsw.gov.au/publications/selecting-climate-scenarios" target="_blank" rel="noopener">Selecting climate scenarios<span class="ext">↗</span></a> (June 2026). Built with Claude (Anthropic).</p>
+    <p>© 2026 Aquifer Insight. Code released under the <a class="doc-link" href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener">MIT License<span class="ext">↗</span></a>.</p>
+    <p>Questions, corrections, or suggestions for improvement are welcome — contact Water Specialist <a class="doc-link" href="mailto:junjian@aquiferinsight.com.au">Dr Junjian Wang</a>.</p>
+  </footer>
+
+</div>
+
+<script>
+/* ============================================================
+   DATA MODEL — criteria, options, and the recommendation logic
+   Faithful to the NSW guidance (Tables 1–5 and Section 5).
+============================================================ */
+
+const SSP = {
+  '126':{label:'SSP1-2.6', cls:'c126', sub:'Low emissions', forcing:'2.6 W/m²', desc:'strong mitigation & sustainability'},
+  '245':{label:'SSP2-4.5', cls:'c245', sub:'Medium emissions', forcing:'4.5 W/m²', desc:'middle-of-the-road, current trends'},
+  '370':{label:'SSP3-7.0', cls:'c370', sub:'High emissions', forcing:'7.0 W/m²', desc:'regional rivalry, limited action'},
+  '585':{label:'SSP5-8.5', cls:'c585', sub:'Very high emissions', forcing:'8.5 W/m²', desc:'fossil-fuel intensive development'}
+};
+
+const STEPS = [
+  {
+    id:'context', num:'01', crit:'Setting the context',
+    title:'What is the purpose of the decision?',
+    principle:{label:'Principle', html:'<p>Scenario choice is context-specific and reflects the purpose of the decision, type of risk, and policy or legislative requirements. No single SSP is universally appropriate.</p>'},
+    options:[
+      {key:'mitigation', h:'Mitigation/net zero alignment', p:'Policy development, emissions pathways'},
+      {key:'physical', h:'Physical climate risk', p:'Adaptation, infrastructure, land-use, emergency management'},
+      {key:'transition', h:'Transition risk', p:'Financial disclosure, policy stress-testing'},
+      {key:'hybrid', h:'Hybrid risk', p:'Combined physical climate and transition risk'}
+    ]
+  },
+  {
+    id:'horizon', num:'02', crit:'Time horizons',
+    title:'Over what horizon does the decision act?',
+    /* NOTE: the published PDF's Principle box reads "2021–2024", which appears
+       to be a typo — Table 2 and §5.2 consistently use the IPCC 2021–2040
+       horizon, so the corrected figure is used here deliberately. */
+    principle:{label:'Principle', html:'<p>Differences between SSPs are small during the 2021–2040 time horizon and diverge substantially after mid-century (2041–2060). The number of scenarios selected scales with time horizon and/or asset life cycle.</p>'},
+    options:[
+      {key:'near', h:'2021–2040'},
+      {key:'mid', h:'2041–2060'},
+      {key:'midlate', h:'2060–2080'},
+      {key:'late', h:'2081–2100'},
+      {key:'post', h:'Post-2100 relevant (relevant to sea-level rise)'}
+    ]
+  },
+  {
+    id:'risk', num:'03', crit:'Risk appetite',
+    title:'What is the appetite for failure?',
+    principle:{label:'Principle', html:'<p>Where assessed risks for decisions could involve severe or irreversible consequences, or where a high level of protection is needed, SSPs associated with higher-emissions pathways are typically included to test the full range of plausible impacts, even where future emissions pathways remain uncertain.</p><p>This reflects a precautionary approach where the consequences of failure are high. In such cases, scenario selection is driven more by the severity of potential outcomes and decision robustness than by assumptions about future emissions trajectories.</p>'},
+    lede:'If your organisation does not have a defined risk appetite, focus scenario selection based on decision consequences. For example: Would failure affect public safety, legal compliance or essential services? Would impacts be hard or impossible to reverse later? Does this decision lock-in exposure or constrain future adaptation options for decades or longer?',
+    options:[
+      {key:'low', h:'Low', p:'Stress test decisions against severe outcomes and/or levels of protection; prioritise precautionary planning; assess robustness under adverse futures'},
+      {key:'moderate', h:'Moderate', p:'Balance planning between moderate futures and preparedness for extreme outcomes'},
+      {key:'high', h:'High', p:'Focus on optimistic outcomes while still using other pathways to reveal vulnerabilities; support innovation and opportunity-seeking'}
+    ]
+  },
+  {
+    id:'model', num:'04', crit:'Model uncertainty',
+    title:'How will you handle the model ensemble?',
+    principle:{label:'Principles', html:'<ul>'
+      +'<li>Use the full range of model results to understand risk, with summary statistics like the ensemble mean providing context rather than the basis for decisions.</li>'
+      +'<li>Use the ensemble of models to identify where they agree on climate changes and where there is uncertainty between them.</li>'
+      +'<li>Align risk appetite with deviation from the ensemble mean. For low-risk appetite (high-consequence decisions), prioritise physically plausible worst-case outcomes.</li>'
+      +'<li>Use the model spread to \u2018book-end\u2019 the risk. Where models diverge, use the full spread to bound risk rather than simplifying it away.</li>'
+      +'<li>Distinguish the \u2018what\u2019 from the \u2018how\u2019. Clearly understand and communicate the differences between climate scenario (SSP) uncertainty and model uncertainty.</li>'
+      +'</ul>'},
+    options:[
+      {key:'screening', h:'Screening-level/initial analysis', p:'Provides a quick overview of the total uncertainty space'},
+      {key:'assessment', h:'Risk assessment', p:'Allows for deeper stress testing of specific potential vulnerabilities without processing every model'},
+      {key:'critical', h:'Critical assets', p:'Ensures the asset is resilient to the most severe plausible physical responses'}
+    ]
+  }
+];
+
+/* Worked examples from Section 7 — preload answers */
+/* Worked examples from Section 7 — each carries the EXACT scenarios and
+   rationale stated in its table in the guidance, reproduced verbatim in
+   substance. The `a` answers populate the four steps; the `doc` block is
+   what the document itself prescribes and is shown as-is when loaded. */
+const PRESETS = [
+  {
+    name:'State significant development / infrastructure', sub:'§7.1 · SSP3-7.0 minimum',
+    a:{context:'physical',horizon:'late',risk:'low',model:'critical'},
+    doc:{
+      profile:'State significant development & infrastructure (§7.1, Table 6)',
+      scenarios:[
+        {ssp:'370', role:'Minimum requirement'}
+      ],
+      rationale:[
+        {crit:'Decision context', text:'State significant development (SSD) and state significant infrastructure (SSI) are projects of statewide significance, assessed to consider economic, environmental and social outcomes at scale. They frequently involve critical infrastructure and large populations, and must consider multiple interacting climate hazards such as flooding, heat, bushfire and coastal risks. Given this scale and exposure, scenario selection must test decisions against plausible high-impact futures, not just central or optimistic pathways.'},
+        {crit:'Time horizon', text:'The land-use and infrastructure performance of SSD and SSI projects often span 50 to 100 years or longer, extending well beyond mid-century. As climate outcomes diverge increasingly over time depending on emissions pathways, using only moderate- or low-emissions scenarios would underrepresent long-term risk. SSP3-7.0 provides a credible high-emissions pathway that captures this divergence and ensures long-term exposure is properly assessed.'},
+        {crit:'Risk appetite', text:'SSD and SSI decisions undergo rigorous assessment, public scrutiny and high-level determination, reflecting their potential to affect public safety, essential services and economic outcomes at scale. Many decisions involve irreversible consequences (e.g. land-use lock-in, infrastructure siting). Under these conditions, the acceptable risk appetite for failure is often low, requiring a precautionary approach. SSP3-7.0 is therefore an appropriate minimum requirement to test whether decisions remain acceptable under more severe but plausible future conditions.'},
+        {crit:'Model uncertainty', text:'The SSD/SSI assessment framework requires a detailed, evidence-based evaluation of environmental impacts through the environmental impact statement process. This includes consideration of uncertainty and variability in future conditions. Reliance on a single scenario or the ensemble mean alone is not sufficient. Using SSP3-7.0 in conjunction with model ensembles enables decision-makers to capture the range and upper bounds of plausible impacts, ensuring infrastructure and development are not designed to perform only under central estimates.'},
+        {crit:'Beyond the minimum (§7.1.1)', text:'Where exposure is greatest \u2014 coastal areas affected by committed sea-level rise, critical infrastructure or highly sensitive land uses \u2014 the suggested minimum may not fully capture long-term risk. Undertake additional sensitivity testing using a very high-emissions pathway (SSP5-8.5) at a minimum, and consider \u2018low-confidence\u2019 projections of sea-level rise which factor in the potential effect of low-likelihood, high-impact ice-sheet processes that cannot be ruled out.'}
+      ],
+    }
+  },
+  {
+    name:'Physical risk & adaptation planning', sub:'§7.2 · SSP2-4.5 baseline',
+    a:{context:'physical',horizon:'mid',risk:'moderate',model:'assessment'},
+    doc:{
+      profile:'Physical risks & adaptation planning (§7.2, Table 7)',
+      scenarios:[
+        {ssp:'245', role:'Minimum baseline — the floor, not the ceiling'}
+      ],
+      rationale:[
+        {crit:'Decision context', text:'Adaptation planning is typically concerned with managing physical climate risks to communities, infrastructure, services and ecosystems across New South Wales. These decisions are undertaken at a whole-of-government or system scale, influence multiple sectors, and shape preparedness and resilience outcomes over extended periods. To ensure consistency and adequacy of response, a defined future climate state is required as a common baseline across agencies, rather than reliance on historical climate conditions that are no longer representative.'},
+        {crit:'Time horizon', text:'Adaptation planning remains relevant across current to mid-century timeframes, when climate change signals increasingly diverge from historical baselines and materially affect hazard frequency and severity. SSP2-4.5 provides a plausible representation of climate conditions which New South Wales may experience over coming decades, particularly around mid-century, while avoiding reliance on late-century divergence alone. Because adaptation decisions can also influence exposure beyond mid-century, SSP2-4.5 is expected to complement higher-warming futures where decision lifetimes extend further or where long-term lock-in risk exists.'},
+        {crit:'Risk appetite', text:'Government adaptation planning typically reflects a moderate risk appetite – it should be precautionary enough to avoid systematic underestimation of risk, while remaining proportionate and defensible. Planning solely against a 1.5°C future would assume successful global mitigation outcomes that may not eventuate, exposing New South Wales to avoidable risk. SSP2-4.5 represents an appropriate minimum planning baseline, supporting prudent risk management while maintaining flexibility to stress test against higher-impact scenarios where consequences of failure are severe, irreversible or affect vulnerable communities.'},
+        {crit:'Model uncertainty', text:'Model uncertainty becomes a significant source of variability in projected climate outcomes, particularly for extremes. It is a relatively larger source of variability between 2021 to mid-century, and under a medium-range emissions pathway, compared to longer-term time horizons and higher-emissions pathways. Using SSP2-4.5 in conjunction with a multi-model ensemble allows adaptation planning to capture the plausible range of physical responses without collapsing uncertainty into a single mean. This supports identification of robust adaptation responses and avoids designing systems that are resilient only to central or optimistic outcomes. Where model spread is large or impacts are highly sensitive, planning should explicitly consider ensemble extremes to bound the range of plausible risk.'}
+      ],
+    }
+  },
+  {
+    name:'NSW water infrastructure business case', sub:'§7.3 · SSP2-4.5 + SSP3-7.0',
+    a:{context:'physical',horizon:'midlate',risk:'moderate',model:'critical'},
+    doc:{
+      profile:'NSW water infrastructure business case (§7.3, Table 8)',
+      scenarios:[
+        {ssp:'245', role:'Baseline for design & economic performance'},
+        {ssp:'370', role:'Stress test against more adverse conditions'}
+      ],
+      rationale:[
+        {crit:'Decision context', text:'Water infrastructure business cases in New South Wales concern large, long-lived public assets where climate change may materially affect performance, cost and risk. Assets such as dams, pipelines and treatment plants are capital-intensive, difficult to modify post-construction, and are directly exposed to climate variables. Climate risk assessment is mandatory under NSW Treasury requirements, and historical climate conditions alone are no longer considered appropriate.'},
+        {crit:'Time horizon', text:'Climate scenario analysis is undertaken over a 2051–2080 planning horizon (centred on 2065). This aligns with the typical operational life of major water assets and captures the period when climate impacts are expected to become more significant for system performance and reliability. Emissions pathways diverge most strongly at this planning horizon, making this timeframe critical for testing infrastructure assumptions.'},
+        {crit:'Risk appetite', text:'Water infrastructure decisions carry high consequences of failure or underperformance, including impacts on water security, public safety, environmental outcomes and regional economies. NSW Treasury guidance requires Tier 1 and Tier 2 business cases to assess multiple climate scenarios. The combined use of SSP2-4.5 and SSP3-7.0 reflects the need to assess both plausible future conditions and more adverse outcomes.'},
+        {crit:'Model uncertainty', text:'Climate projections show substantial model uncertainty, particularly for mean rainfall changes and extremes that strongly influence water systems. Extreme conditions are addressed by stress testing system performance using long paleo-stochastic datasets (see Section 7.3.1), which capture rare and severe hydroclimatic events beyond the historical record, including critical multi-year drought periods.'}
+      ],
+    }
+  },
+  {
+    name:'Local government — low-risk appetite', sub:'§7.4 · Higher pathways (approach)',
+    a:{context:'physical',horizon:'late',risk:'low',model:'assessment'},
+    doc:{
+      profile:'Local government, low-risk appetite (§7.4, Table 9)',
+      approach:'<strong>Decision approach:</strong> For a low appetite for failure, the guidance uses higher-emissions pathways (e.g. SSP3-7.0, SSP5-8.5) to stress-test decisions. Scenario choice is driven by the severity of consequences and treated as a governance decision.',
+      rationale:[
+        {crit:'Decision context', text:'Decisions affecting public safety, legal compliance, essential services, long-lived assets or irreversible land-use outcomes are areas where councils often have a low appetite for failure. These decisions require deliberate testing against more severe future conditions, rather than reliance on lower-emissions pathways alone, because failure would result in unacceptable harm or long-term consequences.'},
+        {crit:'Time horizon', text:'Decisions with long-lasting or irreversible consequences (e.g. major assets or growth precincts) are to be assessed over long-term horizons, reflecting how long-term impacts persist and how difficult they are to reverse. Testing over extended horizons supports evaluation of whether decisions remain safe and functional as conditions worsen over time.'},
+        {crit:'Risk appetite', text:'Where a council’s appetite for failure is low, the executive logic requires testing decisions against more severe future climate conditions, even if those conditions are challenging or precautionary. Assumptions about future emissions trajectories are not the primary driver; the severity of consequences determines scenario choice. This approach is primarily treated as a governance decision.'},
+        {crit:'Model uncertainty', text:'Uncertainty is managed by testing decisions against the spread of the model ensemble. The focus is on whether decisions are still appropriate when conditions are worse. This avoids optimistic bias and ensures residual risk is visible, documented, and assessed against council’s risk tolerance.'}
+      ],
+    }
+  },
+  {
+    name:'Local government — moderate-risk appetite', sub:'§7.4 · Balanced (approach)',
+    a:{context:'physical',horizon:'mid',risk:'moderate',model:'assessment'},
+    doc:{
+      profile:'Local government, moderate-risk appetite (§7.4, Table 10)',
+      approach:'<strong>Decision approach:</strong> For a moderate appetite, the guidance tests decisions against lower-emissions pathways and also considers higher-emissions pathways where this improves understanding of vulnerabilities. Shorter-lifetime or flexible decisions may focus on a lower-emissions future, with a more severe future considered where appropriate.',
+      rationale:[
+        {crit:'Decision context', text:'Decisions where consequences are material but not catastrophic, and where outcomes can be adjusted over time, are treated as having a moderate appetite for risk. These include decisions focused on cost, efficiency, or operational optimisation rather than immediate safety or compliance impacts.'},
+        {crit:'Time horizon', text:'For decisions with shorter lifetimes or greater flexibility, scenario testing may focus on a lower-emissions pathway future, with consideration of a more severe future where appropriate. The time horizon reflects how easily decisions can be revisited, staged or corrected if conditions change.'},
+        {crit:'Risk appetite', text:'Where a council’s appetite for failure is moderate, the approach is to test decisions against lower-emissions pathways and also consider higher-emissions pathways where this improves understanding of vulnerabilities. This balances proportionality with preparedness, ensuring risk testing is commensurate with potential impacts.'},
+        {crit:'Model uncertainty', text:'Uncertainty is managed by testing decisions against the spread of the model ensemble, rather than relying solely on central estimates. The focus is on whether decisions are still appropriate when conditions are worse. This avoids optimistic bias and ensures residual risk is visible, documented, and assessed against council’s risk tolerance.'}
+      ],
+    }
+  },
+  {
+    name:'Coastal hazard adaptation, national parks', sub:'§7.5 · Prioritisation (approach)',
+    a:{context:'physical',horizon:'mid',risk:'low',model:'critical'},
+    doc:{
+      profile:'Coastal hazard adaptation in national parks (§7.5, Table 11)',
+      approach:'<strong>Decision approach:</strong> Scenario choice is not uniform — it sits within a prioritisation framework and is matched to each asset’s importance, the consequences of loss, and the feasibility of adaptation. Low-risk / irreplaceable assets use higher-emissions pathways (e.g. SSP3-7.0), with SSP5-8.5 to explore upper-bound sea-level-rise exposure; moderate-to-high appetite assets focus more on impact thresholds and adaptation triggers.',
+      rationale:[
+        {crit:'Decision context', text:'Coastal hazard planning in national parks involves managing physical climate risks across multiple asset classes, including infrastructure, biodiversity and cultural heritage. These assets vary widely in their value, replaceability and social significance. Scenario selection is therefore embedded within a prioritisation framework that assesses impacts (e.g. inundation and erosion) across all values and determines appropriate adaptation responses. Assets that are critical, irreplaceable or culturally significant require more precautionary scenario selection than those that can be relocated or substituted.'},
+        {crit:'Time horizon', text:'Time horizons are selected based on both when impacts occur and how long adaptation actions take to implement. Time horizons ~2040–2050 are prioritised for decision-making where impacts are already emerging and require action, and/or where adaptation measures (e.g. biodiversity translocation or cultural protection) require long lead times. Longer-term projections (e.g. late century) are considered to plan for climate trajectories and increasing divergence between emissions pathways but are not always used as the primary decision horizon where they limit actionable planning or reduce stakeholder engagement. This reflects the principle that scenario selection aligns with decision usefulness, not just physical climate endpoints.'},
+        {crit:'Risk appetite', text:'Risk appetite varies by asset type and drives scenario choice. Low-risk appetite (e.g. cultural heritage, critical biodiversity): where loss is irreversible or unacceptable (e.g. a rock carving or culturally significant site), a precautionary approach is used. Higher-emissions pathways (e.g. SSP3-7.0) test more severe but plausible future impacts, including conditions associated with higher-end coastal inundation and erosion exposure, to avoid unacceptable loss. Moderate- to high-risk appetite (e.g. campgrounds): where impacts are acceptable or reversible, scenario choice is less sensitive to the emissions pathway and more focused on impact thresholds and adaptation triggers (e.g. inundation frequency before relocation). Decisions may be triggered by defined physical impacts such as permanent inundation rather than scenario choice alone. This approach keeps scenario selection proportionate to consequences and consistent with risk-based decision-making.'},
+        {crit:'Model uncertainty', text:'Coastal hazard assessments use scenario outputs alongside hazard datasets and consider the range of possible impacts across model projections. For high-consequence assets, decision-makers focus on upper-bound impacts (e.g. severe inundation and erosion outcomes) to ensure robustness under plausible worst-case conditions. Where multiple scenarios produce similar outcomes in the 2021–2040 time horizon, scenario selection may be simplified to support interpretation, provided that sensitivity testing has confirmed that omitted scenarios do not materially change conclusions.'}
+      ],
+    }
+  },
+  {
+    name:'Agricultural impact assessment', sub:'§7.6 · SSP2-4.5 + SSP5-8.5',
+    a:{context:'physical',horizon:'late',risk:'moderate',model:'assessment'},
+    doc:{
+      profile:'Agricultural impact assessment (§7.6, Table 12)',
+      scenarios:[
+        {ssp:'245', role:'Moderate pathway — stabilisation, slower CO₂ increase'},
+        {ssp:'585', role:'Very high pathway — continued CO₂ growth, stronger fertilisation & extremes'}
+      ],
+      approach:'<strong>Scenario selection alone is not sufficient here.</strong> Agricultural systems respond non-linearly to the interaction, sequencing and extremes of multiple climate variables, and these are represented differently across global climate models — so two models under the same scenario can produce materially different outcomes. Using multiple global climate models (GCMs) is therefore essential to capture the range of plausible trajectories, particularly for extremes and compound events, alongside the two SSPs above.',
+      rationale:[
+        {crit:'Decision context', text:'Agricultural impact assessments account for both climate drivers (e.g. temperature, rainfall, radiation) and atmospheric CO₂, which together determine crop growth. Unlike many sectors, productivity is directly influenced by CO₂ fertilisation (particularly for C3 crops) through enhanced photosynthesis and water-use efficiency. Assessments should use at least 2 emissions pathways (e.g. SSP2-4.5 and SSP5-8.5) to capture divergence in CO₂ trajectories and should incorporate multiple global climate models (GCMs). This reflects the dependence of agricultural systems on interacting climate variables and extremes, which are represented differently across models. Using a multi-model ensemble captures structural climate uncertainty and supports more robust and defensible farm management, adaptation planning and policy decisions.'},
+        {crit:'Time horizon', text:'Crop yields exhibit strong interannual variability driven by climate extremes such as droughts and heatwaves. Using multi-decadal periods (e.g. 2031–2060 and 2071–2100, relative to a 1991–2020 baseline) smooths short-term variability while preserving long-term trends in climate and CO₂. Applying these time horizons across multiple GCM simulations enables robust estimation of variability and uncertainty, as models capture different sequences and intensities of climate extremes. This approach captures contrasting conditions (e.g. dry and wet periods) and supports assessment of how crop responses evolve under increasing warming and changing CO₂ levels. Using multi-decadal periods also aligns with agricultural planning cycles and supports both near-term adaptation and long-term system transformation.'},
+        {crit:'Risk appetite', text:'Agricultural planning balances potential CO₂-driven productivity gains against increasing climate risks. Moderate scenarios (e.g. SSP2-4.5) reflect pathways where CO₂ concentrations stabilise or decline under effective mitigation, limiting fertilisation benefits but reducing extreme climate impacts. Higher-emission scenarios (e.g. SSP5-8.5) provide stronger CO₂ fertilisation but also greater exposure to heat and water stress. Incorporating multiple GCMs within each scenario enables a probabilistic or risk-based assessment across a range of plausible futures. This supports evaluation of best-case, median and worst-case outcomes, helping stakeholders avoid over-reliance on a single model or an optimistic assumption.'},
+        {crit:'Model uncertainty', text:'Crop models (e.g. APSIM – the Agricultural Production Systems sIMulator) vary in their representation of CO₂ fertilisation, water stress and climate interactions, leading to uncertainty in projected yields. This uncertainty is compounded by differences among GCMs, which produce varying climate signals even under the same emission scenario. Using ensembles of both GCMs and emission scenarios allows separation and quantification of uncertainty arising from climate models, emission pathways and crop model structure. Using a multiple-model, multi-scenario ensemble approach provides a more comprehensive range of outcomes, supports more robust interpretation of results, and reduces the risk of overconfidence in projections, particularly when informing adaptation strategies or policy decisions.'}
+      ],
+    }
+  }
+];
+
+/* ============================================================
+   RECOMMENDATION ENGINE
+   Returns { scenarios:[{ssp, role}], primaryChoice,
+             rationale:[{crit,text}] }
+   Each answer contributes the exact suggested minimum from
+   Tables 1-4; the result is the union of those minimums.
+============================================================ */
+function recommend(a){
+  const set = new Map();        // ssp -> role label for FIXED scenarios
+  const rationale = [];
+  const add = (k, role) => { if(!set.has(k)) set.set(k, role); };
+  // append detail to an existing rationale entry (or create it) — used to keep
+  // chip-level notes to one line while the full reasoning lives once, under
+  // "Why these scenarios"
+  const appendRat = (crit, extra) => {
+    const e = rationale.find(x=>x.crit===crit);
+    if(e) e.text += ' ' + extra; else rationale.push({crit, text: extra});
+  };
+
+  // Tables 1 and 3 print the higher-emissions pathway as "SSP3-7.0 or
+  // SSP5-8.5". The criteria only record that a higher pathway is required;
+  // the document's own §5.1 resolution is applied once, after all criteria
+  // (see the block below), and disclosed in the rationale.
+  let needHigher = false;
+  let primaryChoice = null;     // Table 1, transition risk: "SSP1-2.6 or SSP2-4.5"
+
+  // ---- SETTING THE CONTEXT (Table 1) ----
+  if(a.context==='mitigation'){
+    add('126','Primary scenario');
+    rationale.push({crit:'Setting the context', text:'Mitigation / net-zero alignment uses SSP1-2.6 as the primary scenario, with additional SSPs for sensitivity testing (Table 1). The technical review notes NSW\u2019s Net Zero 2050 commitment means guidance must include a low-emissions scenario (SSP1-2.6) alongside additional scenarios to capture uncertainty and risk (Table 13).'});
+  }
+  else if(a.context==='transition'){
+    primaryChoice = {
+      choice:true,
+      options:['126','245'],
+      role:'Primary scenario',
+      steer:'Table 1 presents the primary scenario for transition risk as a choice — SSP1-2.6 or SSP2-4.5 — with additional SSPs used for sensitivity testing.'
+    };
+    rationale.push({crit:'Setting the context', text:'Transition risk uses SSP1-2.6 or SSP2-4.5 as the primary scenario, with additional SSPs for sensitivity testing (Table 1).'});
+  }
+  else if(a.context==='physical'){
+    add('245','Suggested minimum scenario');
+    needHigher = true;
+    rationale.push({crit:'Setting the context', text:'Physical climate risk requires at least 2 SSPs, with SSP2-4.5 as the suggested minimum scenario and the other associated with a higher-emissions pathway (SSP3-7.0 or SSP5-8.5) (Table 1).'});
+  }
+  else { // hybrid
+    add('245','Suggested minimum scenario');
+    needHigher = true;
+    rationale.push({crit:'Setting the context', text:'Hybrid risk uses at least 2 SSPs, including one associated with a higher-emissions pathway (SSP3-7.0 or SSP5-8.5) (Table 1). Table 1 does not name the second SSP for hybrid risk; SSP2-4.5 is applied here as the medium-emissions, \u2018middle-of-the-road\u2019 baseline (\u00a73), consistent with the physical climate risk treatment, so the pair spans lower- to higher-emissions pathways (Table 2).'});
+  }
+
+  // ---- TIME HORIZONS (Table 2) ----
+  if(a.horizon==='near'){
+    rationale.push({crit:'Time horizons', text:'For 2021–2040, scenario uncertainty is small relative to internal (natural) variability and model uncertainty, so SSP choice has limited effect on projected outcomes. Table 2 allows one SSP for screening-level/initial analysis, or where assets and/or decisions are short-lived and easily reversible — a central pathway (e.g. SSP2-4.5), or SSP1-2.6 where the decision is explicitly about mitigation/net zero alignment.'});
+    if((a.context==='physical' || a.context==='hybrid') && !(a.model==='screening' && a.risk!=='low')){
+      appendRat('Time horizons', 'Table 2 allows a single SSP for 2021–2040 where the analysis is screening-level or the decision is short-lived and easily reversible; Table 1 still suggests at least 2 SSPs for physical/hybrid climate risk. The result shows the fuller set — reduce to one central SSP only where the near-term conditions in Table 2 genuinely apply.');
+    }
+  }
+  else if(a.horizon==='mid'){
+    needHigher = true;
+    rationale.push({crit:'Time horizons', text:'2041–2060 requires at least 2 SSPs spanning lower- to higher-emissions pathways, as divergence becomes material after mid-century (Table 2).'});
+  }
+  else if(a.horizon==='midlate'){
+    needHigher = true;
+    rationale.push({crit:'Time horizons', text:'2060\u20132080 reflects increasing divergence between emissions pathways and may be considered alongside long-term projections where relevant to the decision context (Table 2). Table 2 does not mandate a scenario count for this period; however, both adjacent horizons (2041\u20132060 and 2081\u20132100) require at least 2 SSPs spanning lower- to higher-emissions pathways, and the \u00a75.2 principle states the number of scenarios scales with time horizon. At least 2 SSPs, including one associated with a higher-emissions pathway, are therefore applied to this period as an inherited minimum.'});
+  }
+  else if(a.horizon==='late'){
+    needHigher = true;
+    rationale.push({crit:'Time horizons', text:'2081–2100 requires 2 or more SSPs, including one associated with a higher-emissions pathway — reflecting increasing divergence between emissions pathways over time and ensuring decisions remain robust under more severe but plausible future conditions, particularly where adaptation options become constrained (Table 2).'});
+  }
+  else if(a.horizon==='post'){
+    needHigher = true;
+    rationale.push({crit:'Time horizons', text:'Post-2100 (relevant to sea-level rise): include SSPs associated with high- or very high-emissions pathways and explicitly test for long-term lock-in risk, because sea-level rise is irreversible on human timescales (Table 2).'});
+    appendRat('Time horizons', 'Explicitly test for long-term lock-in risk — decisions that do not account for post-2100 consequences may lock in exposure to impacts that cannot be feasibly managed or reversed later (Table 2). Where exposure is greatest (committed sea-level rise, critical infrastructure, highly sensitive land uses), the guidance recommends additional sensitivity testing with SSP5-8.5 at a minimum and considering \u2018low-confidence\u2019 sea-level-rise projections that factor in low-likelihood, high-impact ice-sheet processes (§7.1.1).');
+  }
+
+  // ---- RISK APPETITE (Table 3) ----
+  if(a.risk==='low'){
+    needHigher = true;
+    rationale.push({crit:'Risk appetite', text:'The use of a single scenario is typically not acceptable where failure could result in irreversible damage, harm or loss of life (Table 5; \u00a75.1 Examples). A low appetite for failure calls for SSPs associated with higher-emissions pathways (e.g. SSP3-7.0, SSP5-8.5): stress test decisions against severe outcomes and/or levels of protection, prioritise precautionary planning, and assess robustness under adverse futures (Table 3). Scenario selection is driven by the severity of potential outcomes and decision robustness, not by assumptions about future emissions trajectories (§5.3).'});
+  }
+  else if(a.risk==='moderate'){
+    if(a.context==='mitigation'){
+      // Table 3 (moderate) literally pairs SSP2-4.5 with a higher pathway, but the
+      // document's mitigation guidance consistently centres SSP1-2.6 (Tables 1 and 5,
+      // and Table 2's near-term carve-out "unless the decision is explicitly about
+      // mitigation/net zero alignment"). SSP2-4.5 is therefore offered as an optional
+      // sensitivity SSP for mitigation decisions rather than pinned.
+      needHigher = true;
+      rationale.push({crit:'Risk appetite', text:'A moderate appetite balances planning between moderate futures and preparedness for extreme outcomes (Table 3). Applied to a mitigation/net-zero decision, SSP1-2.6 remains the primary scenario; the higher-emissions pathway provides the stress test, and SSP2-4.5 may be added as an optional sensitivity scenario.'});
+    } else {
+      add('245','Suggested minimum scenario (Table 3 \u2014 moderate risk appetite)');
+      needHigher = true;
+      rationale.push({crit:'Risk appetite', text:'A moderate appetite balances planning between moderate futures and preparedness for extreme outcomes — use SSP2-4.5 and a higher-emissions pathway for stress testing (Table 3).'});
+    }
+  }
+  else { // high
+    rationale.push({crit:'Risk appetite', text:'A high appetite uses SSPs associated with medium-emissions pathways (SSP2-4.5) where consequences are reversible and physical climate impacts are not the primary driver of the decision, while still using other pathways to reveal vulnerabilities (Table 3).'});
+  }
+
+  // ---- MODEL UNCERTAINTY (Table 4 — ensemble handling; does not change the SSP set) ----
+  if(a.model==='screening'){
+    rationale.push({crit:'Model uncertainty', text:'For screening, summarise the multi-model ensemble across its full range (e.g. 10th–90th percentiles) to see the total uncertainty space before deeper work (Table 4).'});
+  }
+  else if(a.model==='assessment'){
+    rationale.push({crit:'Model uncertainty', text:'For detailed risk assessment, use representative models (e.g. hot/dry, warm/wet, central) to stress-test specific vulnerabilities without processing every model, and read the spread rather than the ensemble mean alone (Table 4).'});
+  }
+  else { // critical
+    rationale.push({crit:'Model uncertainty', text:'For critical or irreplaceable assets, prioritise the upper tail of the ensemble (models projecting the most severe plausible physical responses) rather than a dampened ensemble mean (Table 4).'});
+  }
+
+  // ---- NEAR-TERM SCREENING COLLAPSE (Table 2 note x Table 4 screening row) ----
+  // When the user has selected BOTH the 2021-2040 horizon AND screening-level
+  // analysis, they are in exactly the situation Table 2's note prescribes a
+  // single central SSP for. Apply the provision - unless risk appetite is low,
+  // where Table 5's single-scenario prohibition outranks it.
+  let collapsed = false;
+  if(a.horizon==='near' && a.model==='screening'){
+    if(a.risk!=='low'){
+      collapsed = true;
+      set.clear();
+      needHigher = false;
+      primaryChoice = null;
+      if(a.context==='mitigation'){
+        add('126','Single SSP for screening (Table 2 note \u2014 mitigation/net zero alignment)');
+      } else {
+        add('245','Single SSP for screening (Table 2 note \u2014 central pathway)');
+      }
+      if(a.risk==='moderate'){
+        appendRat('Risk appetite', 'For this near-term screening result the higher-emissions pathway is deferred rather than shown: before 2040 a higher pathway adds little additional signal (Table 2 note), so the Table 3 pairing becomes relevant as soon as the assessment extends beyond screening or beyond 2040.');
+      }
+      appendRat('Time horizons', 'Because both the 2021\u20132040 horizon and screening-level/initial analysis were selected, the tool applies this single-SSP provision \u2014 a central pathway (SSP2-4.5), or SSP1-2.6 where the decision is explicitly about mitigation/net zero alignment. Where the decision context warrants a more robust understanding of uncertainty, using multiple SSPs can help to better sample internal variability and model uncertainty; the fuller set from Tables 1 and 3 applies once the analysis moves beyond screening or beyond 2040.');
+      if(a.context==='transition'){
+        appendRat('Setting the context', 'For near-term screening the primary-scenario choice (SSP1-2.6 or SSP2-4.5, Table 1) is shown as the central pathway (SSP2-4.5) per the Table 2 note; SSP1-2.6 remains an acceptable alternative where it is your organisation\u2019s established primary.');
+      }
+    } else {
+      appendRat('Time horizons', 'Single-SSP allowance not applied: you selected screening-level analysis for 2021\u20132040, but at a low risk appetite the use of a single scenario is typically not acceptable where failure could result in irreversible damage, harm or loss of life (Table 5), and Table 3 requires SSPs associated with higher-emissions pathways. The consequence-driven requirement outranks the near-term allowance, so the fuller scenario set is retained.');
+    }
+  }
+
+  // ---- COMBINED-RESULT NOTES ----
+  if(a.context==='mitigation' && !collapsed){
+    if(set.size>1 || needHigher){
+      appendRat('Setting the context', 'The other scenario(s) in this result come from the time-horizon and risk-appetite answers and act as the \u2018additional SSPs for sensitivity testing\u2019 that Table 1 calls for \u2014 they do not replace SSP1-2.6 as the primary planning scenario.');
+    } else {
+      appendRat('Setting the context', 'Table 1 calls for additional SSPs for sensitivity testing alongside SSP1-2.6 but does not prescribe which; select them to suit the decision.');
+    }
+  }
+  if(a.context==='transition' && primaryChoice && set.has('245')){
+    // Table 3 (moderate appetite) already requires SSP2-4.5, so the Table 1
+    // "SSP1-2.6 or SSP2-4.5" primary choice is effectively resolved: SSP2-4.5
+    // is mandatory either way. Show it once — as the primary scenario — rather
+    // than as both an open choice and a separate fixed baseline.
+    primaryChoice = null;
+    set.set('245','Primary scenario (Table 1) \u00b7 baseline for stress testing (Table 3)');
+    appendRat('Setting the context', 'Table 1 offers SSP1-2.6 or SSP2-4.5 as the primary scenario for transition risk, but at a moderate risk appetite Table 3 requires SSP2-4.5 in any case, so it serves as the primary here; SSP1-2.6 remains available as one of the \u2018additional SSPs for sensitivity testing\u2019 rather than a competing primary.');
+  }
+  if((a.context==='physical'||a.context==='hybrid') && a.risk==='high'){
+    appendRat('Risk appetite', 'Even at a high risk appetite, SSP2-4.5 should set the floor, not the ceiling, wherever physical climate impacts could become material (§7.2).');
+  }
+
+  // ---- HIGHER-EMISSIONS PATHWAY (resolved per §5.1) ----
+  // Tables 1 and 3 print this as a choice ("SSP3-7.0 or SSP5-8.5"); the
+  // document's own §5.1 steer resolves it — SSP3-7.0 as the primary
+  // high-emissions scenario, SSP5-8.5 for sensitivity testing/upper-bound
+  // impacts. Post-2100 additionally pins SSP5-8.5 (Table 2 "high- or very
+  // high-emissions"; §7.1.1; Table 13). The resolution is disclosed in the
+  // rationale so readers can trace it back to the tables.
+  if(needHigher){
+    add('370','Higher-emissions pathway \u00b7 primary high-emissions scenario (\u00a75.1)');
+    if(a.horizon==='post'){
+      add('585','Sensitivity testing \u00b7 upper-bound exposure (\u00a77.1.1)');
+    }
+    if(a.context==='physical' || a.context==='hybrid'){
+      appendRat('Setting the context', 'Tables 1 and 3 present the higher-emissions pathway as a choice (SSP3-7.0 or SSP5-8.5); the \u00a75.1 steer is applied here. SSP3-7.0 is generally applied as the primary high-emissions scenario for physical climate risk assessment; SSP5-8.5 may be substituted or added for sensitivity testing or where understanding upper-bound physical impacts is important, particularly for long-lived assets or decisions involving potentially irreversible consequences (\u00a75.1).');
+    } else {
+      appendRat('Setting the context', 'The tables present the higher-emissions pathway as a choice (SSP3-7.0 or SSP5-8.5); SSP3-7.0, the high-emissions scenario, is applied here, with SSP5-8.5 available where understanding upper-bound impacts is important (\u00a75.1).');
+    }
+  }
+
+  // order the scenarios low→high for display
+  const order = ['126','245','370','585'];
+  const scenarios = order.filter(k=>set.has(k)).map(k=>({ssp:k, role:set.get(k)}));
+
+  return {scenarios, primaryChoice, rationale};
+}
+
+/* profile title */
+function profileTitle(a){
+  const ctx = {mitigation:'Mitigation / net-zero',physical:'Physical climate risk',transition:'Transition risk',hybrid:'Hybrid risk'}[a.context];
+  const hz = {near:'2021–2040',mid:'2041–2060',midlate:'2060–2080',late:'2081–2100',post:'post-2100'}[a.horizon];
+  const rk = {low:'low-risk appetite',moderate:'moderate-risk appetite',high:'high-risk appetite'}[a.risk];
+  const md = {screening:'screening-level analysis',assessment:'risk assessment',critical:'critical assets'}[a.model];
+  return `${ctx} · ${hz} · ${rk} · ${md}`;
+}
+
+/* ============================================================
+   UI WIRING
+============================================================ */
+const answers = {context:null, horizon:null, risk:null, model:null};
+let current = 0; // 0 intro, 1..4 steps, 5 result
+let presetMode = false; // true when a worked example is loaded (no manual four-question flow)
+const TOTAL = 5;
+
+const stepHost = document.getElementById('stepHost');
+const rail = document.getElementById('rail');
+
+/* build step cards */
+STEPS.forEach((s, i)=>{
+  const sec = document.createElement('section');
+  sec.className = 'step';
+  sec.dataset.step = String(i+1);
+  sec.innerHTML = `
+    <div class="step-head">
+      <span class="step-num">${s.num}</span>
+      <h2>${s.title}</h2>
+    </div>
+    ${s.principle ? `<div class="principle"><span class="p-label">${s.principle.label}</span>${s.principle.html}</div>` : ''}
+    ${s.lede ? `<p class="lede">${s.lede}</p>` : ''}
+    <div class="opts" role="radiogroup" aria-label="${s.crit}">
+      ${s.options.map(o=>`
+        <div class="opt" role="radio" tabindex="0" aria-checked="false" data-key="${o.key}">
+          <span class="tick" aria-hidden="true"></span>
+          <div>
+            <h3>${o.h}</h3>
+            ${o.p ? `<p>${o.p}</p>` : ''}
+            ${o.tag ? `<span class="tag">${o.tag}</span>` : ''}
+          </div>
+        </div>`).join('')}
+    </div>
+    <div class="note" id="note-${s.id}"></div>
+    <div class="nav">
+      <button class="btn btn-ghost" data-act="back">← Back</button>
+      <button class="btn btn-primary" data-act="next" disabled>Next →</button>
+    </div>`;
+  stepHost.appendChild(sec);
+
+  // option click
+  sec.querySelectorAll('.opt').forEach(opt=>{
+    const choose = ()=>{
+      sec.querySelectorAll('.opt').forEach(o=>{o.classList.remove('sel');o.setAttribute('aria-checked','false')});
+      opt.classList.add('sel'); opt.setAttribute('aria-checked','true');
+      answers[s.id] = opt.dataset.key;
+      sec.querySelector('[data-act="next"]').disabled = false;
+      showInlineNote(s, opt.dataset.key);
+    };
+    opt.addEventListener('click', choose);
+    opt.addEventListener('keydown', e=>{ if(e.key===' '||e.key==='Enter'){e.preventDefault();choose();} });
+  });
+
+  sec.querySelector('[data-act="back"]').addEventListener('click', ()=>go(current-1));
+  sec.querySelector('[data-act="next"]').addEventListener('click', ()=>{
+    if(current===TOTAL-1){
+      // Questions may be answered in any order — if any remain, go there first.
+      const firstUnanswered = STEPS.findIndex(st=>!answers[st.id]);
+      if(firstUnanswered!==-1){ go(firstUnanswered+1); return; }
+      presetMode=false; buildResult(); go(TOTAL);
+    } else { go(current+1); }
+  });
+});
+
+/* inline guidance note that reacts to the selected option */
+function showInlineNote(step, key){
+  const box = document.getElementById('note-'+step.id);
+  let msg='';
+  // Step 01 — show the exact Suggested minimum requirement from Table 1
+  const table1 = {
+    mitigation:'Use SSP1-2.6 as the primary scenario and use additional SSPs for sensitivity testing',
+    physical:'Include at least 2 SSPs, with SSP2-4.5 as the suggested minimum scenario, and the other scenario associated with a higher-emissions pathway (SSP3-7.0 or SSP5-8.5)',
+    transition:'Use SSP1-2.6 or SSP2-4.5 as the primary scenario and use additional SSPs for sensitivity testing',
+    hybrid:'Use at least 2 SSPs, including one associated with a higher-emissions pathway (SSP3-7.0 or SSP5-8.5)'
+  };
+  if(step.id==='context' && table1[key])
+    msg='<strong>Suggested minimum requirement (Table 1):</strong> '+table1[key]+'.';
+  // Step 02 — exact Suggested minimum requirement from Table 2 (full text incl. notes)
+  const table2 = {
+    near:'One SSP for screening-level/initial analysis, or where assets and/or decisions are short-lived and easily reversible.<br><br><em>Note:</em> Scenario uncertainty is small relative to internal (natural) variability and model uncertainty between 2021 and 2040, so SSP choice has limited effect on projected outcomes. For physical risk screening, use a central pathway (e.g. SSP2-4.5) unless the decision is explicitly about mitigation/net zero alignment (use SSP1-2.6). Where the decision context warrants a more robust understanding of uncertainty, using multiple SSPs can help to better sample internal variability and model uncertainty.',
+    mid:'Use at least 2 SSPs spanning lower- to higher-emissions pathways.',
+    midlate:'This period reflects increasing divergence between emissions pathways and may be considered alongside long-term projections where relevant to the decision context.<br><br><em>Note:</em> Table 2 does not mandate a scenario count for 2060\u20132080. Because both adjacent horizons (2041\u20132060 and 2081\u20132100) require at least 2 SSPs spanning lower- to higher-emissions pathways, and the number of scenarios scales with time horizon (\u00a75.2), this tool applies that minimum here \u2014 at least 2 SSPs, including one associated with a higher-emissions pathway.',
+    late:'Use 2 or more SSPs, including one associated with a higher-emissions pathway.<br><br>This reflects increasing divergence between emissions pathways over time and ensures that decisions remain robust under more severe but plausible future conditions, particularly where adaptation options become constrained.',
+    post:'Include SSPs associated with high- or very high-emissions pathways and explicitly test for long-term lock-in risk. This is necessary because sea-level rise is irreversible on human timescales. Decisions that do not account for these long-term consequences may lock-in exposure to impacts that cannot be feasibly managed or reversed later.'
+  };
+  if(step.id==='horizon' && table2[key])
+    msg='<strong>Suggested minimum requirement (Table 2):</strong> '+table2[key];
+  // Step 03 — exact Suggested minimum requirement from Table 3
+  const table3 = {
+    low:'Use SSPs associated with higher-emissions pathways (e.g. SSP3-7.0, SSP5-8.5)',
+    moderate:'Use SSP2-4.5 and a higher-emissions pathway for stress testing',
+    high:'Use SSPs associated with medium-emissions pathways (SSP2-4.5) where consequences are reversible and physical climate impacts are not the primary driver of the decision'
+  };
+  if(step.id==='risk' && table3[key])
+    msg='<strong>Suggested minimum requirement (Table 3):</strong> '+table3[key]+'.';
+  // Step 04 — exact Suggested minimum requirement from Table 4
+  const table4 = {
+    screening:'Use the full ensemble range or a defined range (e.g. 10th to 90th percentiles)',
+    assessment:'Select representative models that sample different regions of the climate response space (e.g. \u2018hot/dry\u2019, \u2018warm/wet\u2019, \u2018central\u2019).<br><br><em>Note (Table 4, footnote 1):</em> An approach for detailed risk assessment is the physical climate storyline method, or climate space sampling. Rather than summarising the model ensemble statistically, this approach selects a small number of representative models, each telling a physically coherent story about how the climate system might respond. Each storyline can then be interrogated for its specific implications for the decision at hand, such as what a hot/dry future means for water storage, bushfire risk and urban heat simultaneously, without collapsing that rich information into a single average/mean',
+    critical:'Focus on models projecting higher physical impacts (the tails of the model ensemble distribution)'
+  };
+  if(step.id==='model' && table4[key])
+    msg='<strong>Suggested minimum requirement (Table 4):</strong> '+table4[key]+'.';
+  box.innerHTML = msg;
+  box.classList.toggle('show', !!msg);
+}
+
+/* build the progress rail */
+function buildRail(){
+  rail.innerHTML='';
+  const labels = ['Start', ...STEPS.map(s=>s.crit), 'Result'];
+  labels.forEach((lab,i)=>{
+    const b=document.createElement('button');
+    b.innerHTML = `<span class="n">${i===0?'·':(i===TOTAL?'✓':String(i).padStart(2,'0'))}</span> ${lab}`;
+    b.addEventListener('click', ()=>{ if(i<=furthestReachable()) go(i); });
+    rail.appendChild(b);
+  });
+  refreshRail();
+}
+function furthestReachable(){
+  // The guidance notes steps 1–4 are a logical sequence but may be taken in any
+  // order — so all four questions are always reachable once in the flow.
+  // Only the Result requires all four answers.
+  const allAnswered = STEPS.every(s=>answers[s.id]);
+  return allAnswered ? TOTAL : STEPS.length;
+}
+function refreshRail(){
+  [...rail.children].forEach((b,i)=>{
+    b.classList.toggle('active', i===current);
+    const answered = i>=1 && i<=STEPS.length && answers[STEPS[i-1].id];
+    b.classList.toggle('done', !!answered && i!==current);
+    b.disabled = i>furthestReachable() && i!==current;
+  });
+}
+
+/* navigation */
+function go(n){
+  n=Math.max(0,Math.min(TOTAL,n));
+  current=n;
+  document.querySelectorAll('.step').forEach(s=>{
+    s.classList.toggle('show', Number(s.dataset.step)===n);
+  });
+  // hide the rail on the intro only; when a worked example is loaded the
+  // preloaded answers stay editable via the step tabs, so keep it visible
+  document.getElementById('railNav').hidden = (n===0);
+  refreshRail();
+}
+
+document.getElementById('startGuided').addEventListener('click', ()=>{ presetMode=false; go(1); });
+
+/* presets */
+const pg=document.getElementById('presetGrid');
+PRESETS.forEach(p=>{
+  const b=document.createElement('button');
+  b.className='preset';
+  b.innerHTML=`<strong>${p.name}</strong>`;
+  b.addEventListener('click', ()=>{
+    Object.assign(answers, p.a);
+    // reflect selections in the option cards
+    STEPS.forEach(s=>{
+      const sec=document.querySelector(`.step[data-step="${STEPS.indexOf(s)+1}"]`);
+      sec.querySelectorAll('.opt').forEach(o=>{
+        const on=o.dataset.key===answers[s.id];
+        o.classList.toggle('sel',on); o.setAttribute('aria-checked',on);
+      });
+      sec.querySelector('[data-act="next"]').disabled=false;
+    });
+    buildResult(p.doc); presetMode=true; go(TOTAL);
+  });
+  pg.appendChild(b);
+});
+
+/* RESULT rendering.
+   If `docOverride` is supplied (worked example loaded), the result shows
+   exactly what the guidance document states for that example. Otherwise the
+   recommendation engine runs on the user's four answers. */
+function buildResult(docOverride){
+  const rec = docOverride || recommend(answers);
+  const profile = docOverride ? docOverride.profile : profileTitle(answers);
+  document.getElementById('ctxTitle').textContent = profile;
+  document.getElementById('ctxKicker').textContent = docOverride ? 'Worked example' : 'Decision profile';
+  // Worked examples: hide the result heading and lede entirely.
+  document.getElementById('resultHead').hidden = !!docOverride;
+  const ledeEl = document.getElementById('resultLede');
+  ledeEl.hidden = !!docOverride;
+  ledeEl.textContent = docOverride
+    ? ''
+    : 'Based on your four answers. This is a suggested starting point, not a complete or limiting set — add scenarios or sensitivity tests where exposure, uncertainty or consequences are high.';
+
+  // scenarios — order: primary choice (transition), then fixed chips
+  // low→high (the higher-emissions pathway is a resolved chip, per §5.1)
+  const scn=document.getElementById('scnList'); scn.innerHTML='';
+  const scenarios = rec.scenarios || [];
+
+  // choice slot renderer — used for Table 1's transition-risk primary
+  // ("SSP1-2.6 or SSP2-4.5"), which the document leaves as a genuine choice.
+  const renderChoice = (hc)=>{
+    const row=document.createElement('div'); row.className='scn scn-choice';
+    const chips = hc.options.map(k=>{
+      const s=SSP[k];
+      return `<div class="chip ${s.cls}">${s.label}<small>${s.forcing}</small></div>`;
+    }).join('<span class="orsep">or</span>');
+    row.innerHTML=`
+      <div class="choice-wrap">${chips}</div>
+      <div class="role"><b>${hc.role}</b> — the guidance presents this as a choice. <span class="steer">${hc.steer}</span></div>`;
+    scn.appendChild(row);
+  };
+
+  if(rec.primaryChoice) renderChoice(rec.primaryChoice);
+
+  scenarios.forEach(({ssp,role})=>{
+    const s=SSP[ssp];
+    const row=document.createElement('div'); row.className='scn';
+    row.innerHTML=`
+      <div class="chip ${s.cls}">${s.label}<small>${s.forcing}</small></div>
+      <div class="role"><b>${role}</b> — ${s.sub}, ${s.desc}.</div>`;
+    scn.appendChild(row);
+  });
+
+  // Framing note shown after the scenario chips (or in place of them).
+  // - approach-only presets (no chips): explains this is a decision approach.
+  // - chips + an explicit `approach` (e.g. agriculture): adds the document's
+  //   "scenario selection alone is not sufficient" framing between the SSPs and
+  //   the rationale table, mirroring the document's order.
+  if(rec.approach){
+    const note=document.createElement('div'); note.className='approach-note';
+    note.innerHTML = rec.approach;
+    scn.appendChild(note);
+  } else if(scenarios.length===0 && !rec.primaryChoice){
+    const note=document.createElement('div'); note.className='approach-note';
+    note.innerHTML = 'The guidance presents this as a decision approach rather than a fixed set of scenarios. See the reasoning below — the relevant SSPs are noted within it.';
+    scn.appendChild(note);
+  }
+
+  // rationale
+  const rl=document.getElementById('rationaleList'); rl.innerHTML='';
+  rec.rationale.forEach(r=>{
+    const li=document.createElement('li');
+    li.innerHTML=`<span class="crit">${r.crit}</span><span>${r.text}</span>`;
+    rl.appendChild(li);
+  });
+
+  // stash for copy
+  window.__rec = {profile, rec};
+}
+
+/* copy summary */
+document.getElementById('copyResult').addEventListener('click', ()=>{
+  const {profile, rec} = window.__rec;
+  let txt = `CLIMATE SCENARIO SELECTION — suggested minimum\n`;
+  txt += `Profile: ${profile}\n\n`;
+  const scenarios = rec.scenarios || [];
+  if(scenarios.length || rec.primaryChoice){
+    txt += `Scenarios:\n`;
+    if(rec.primaryChoice){
+      const opts = rec.primaryChoice.options.map(k=>`${SSP[k].label} (${SSP[k].forcing})`).join(' or ');
+      txt += `  • ${opts} — ${rec.primaryChoice.role}. ${rec.primaryChoice.steer}\n`;
+    }
+    scenarios.forEach(({ssp,role})=>{ txt += `  • ${SSP[ssp].label} (${SSP[ssp].forcing}) — ${role}\n`; });
+  } else {
+    txt += `Scenarios: presented as a decision approach rather than a fixed SSP set — see rationale below.\n`;
+  }
+  txt += `\nRationale:\n`;
+  rec.rationale.forEach(r=>{ txt += `  • [${r.crit}] ${r.text}\n`; });
+  txt += `\nProjections: NARCliM2.0 is the endorsed climate projection dataset for NSW Government use (NSW Treasury 2026; Table 13).\n`;
+  txt += `\nThis tool reproduces the selection criteria only and returns suggested minimums — not a substitute for the full guidance or professional judgement.\n`;
+  txt += `Source: NSW DCCEEW, "Selecting climate scenarios — key criteria and principles".`;
+  navigator.clipboard.writeText(txt).then(()=>{
+    const b=document.getElementById('copyResult'); const o=b.textContent;
+    b.textContent='✓ Copied'; setTimeout(()=>b.textContent=o,1600);
+  });
+});
+
+document.getElementById('restart').addEventListener('click', ()=>{
+  Object.keys(answers).forEach(k=>answers[k]=null);
+  document.querySelectorAll('.opt').forEach(o=>{o.classList.remove('sel');o.setAttribute('aria-checked','false')});
+  document.querySelectorAll('[data-act="next"]').forEach(b=>b.disabled=true);
+  document.querySelectorAll('.note').forEach(n=>{n.classList.remove('show');n.innerHTML='';});
+  go(0);
+});
+
+buildRail();
+</script>
+</body>
+</html>
